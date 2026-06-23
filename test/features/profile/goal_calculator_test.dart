@@ -33,6 +33,9 @@ void main() {
 
   test('коэффициенты активности', () {
     expect(GoalCalculator.activityFactor(ActivityLevel.sedentary), 1.2);
+    expect(GoalCalculator.activityFactor(ActivityLevel.light), 1.375);
+    expect(GoalCalculator.activityFactor(ActivityLevel.moderate), 1.55);
+    expect(GoalCalculator.activityFactor(ActivityLevel.active), 1.725);
     expect(GoalCalculator.activityFactor(ActivityLevel.veryActive), 1.9);
   });
 
@@ -57,6 +60,18 @@ void main() {
     );
     // 2136 * 0.8 = 1708.8 -> 1709
     expect(GoalCalculator.calculate(cut).calories, 1709);
+  });
+
+  test('цель на набор = профицит 10%', () {
+    const bulk = GoalInput(
+      sex: Sex.male,
+      age: 30,
+      heightCm: 180,
+      weightKg: 80,
+      activity: ActivityLevel.sedentary,
+      goal: GoalType.gain,
+    );
+    expect(GoalCalculator.calculate(bulk).calories, 2350);
   });
 
   test('макросы: белок 1.6 г/кг, жиры 27.5% калорий, остальное углеводы', () {
