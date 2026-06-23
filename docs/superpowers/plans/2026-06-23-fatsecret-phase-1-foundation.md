@@ -596,11 +596,11 @@ class AppDatabase extends _$AppDatabase {
 
 - [ ] **Step 4: Сгенерировать код Drift**
 
-Run:
+Run (на этой машине обычный `dart run build_runner build` падает на AOT-компиляции — нужен флаг `--force-jit`; и dart должен быть из Flutter SDK, т.к. системный `dart` на PATH старее SDK-ограничения `^3.10.3`):
 ```bash
-dart run build_runner build --delete-conflicting-outputs
+C:/flutter/bin/dart run build_runner build --force-jit --delete-conflicting-outputs
 ```
-Expected: создаётся `lib/core/database/database.g.dart`, сборка без ошибок.
+Expected: создаётся `lib/core/database/database.g.dart`, сборка без ошибок. `database.g.dart` коммитится как исходник.
 
 - [ ] **Step 5: Написать тест БД (in-memory)**
 
