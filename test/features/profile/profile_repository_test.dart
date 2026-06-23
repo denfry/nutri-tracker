@@ -1,4 +1,5 @@
 import 'package:drift/native.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_tracker/core/database/database.dart';
 import 'package:nutri_tracker/features/profile/data/profile_repository.dart';
@@ -40,6 +41,9 @@ void main() {
     expect(loaded!.input.age, 30);
     expect(loaded.input.sex, Sex.male);
     expect(loaded.goal.proteinG, 128);
+
+    final row = await db.select(db.userProfiles).getSingle();
+    expect(row.isDirty, isTrue);
   });
 
   test('повторный save перезаписывает единственный профиль', () async {
@@ -49,6 +53,14 @@ void main() {
     expect(all, hasLength(1));
     final loaded = await repo.getProfile();
     expect(loaded!.input.weightKg, 90);
+  });
+
+  test('getProfile возвращает null для soft-deleted профиля', () async {
+    await repo.save(input);
+    await db.update(db.userProfiles).write(
+      const UserProfilesCompanion(isDeleted: Value(true)),
+    );
+    expect(await repo.getProfile(), isNull);
   });
 }
 
