@@ -44,7 +44,7 @@ class DashboardScreen extends ConsumerWidget {
             );
           }
           final goal = profile.goal;
-          final totals = consumedAsync.value ?? DayTotals.zero;
+          final totals = consumedAsync.asData?.value ?? DayTotals.zero;
           return Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
