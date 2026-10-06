@@ -1,230 +1,229 @@
-# Дизайн: Android-приложение трекинга питания (аналог FatSecret)
+# Design: Android Nutrition Tracking App (FatSecret Analogue)
 
-Дата: 2026-06-23
-Статус: одобрен (брейншторм пройден, готов к этапу плана)
+Date: 2026-06-23
+Status: approved (brainstorm complete, ready for the planning stage)
 
-## 1. Обзор и цель
+## 1. Overview and Goal
 
-Мобильное приложение для Android (на Flutter) для учёта питания по образцу
-FatSecret, с упором на российский рынок. Ключевые возможности: сканирование
-штрихкодов и кодов «Честный знак» для распознавания продуктов, поиск по базе
-продуктов, дневник питания с подсчётом калорий и БЖУ, расчёт персональной цели,
-а также трекинг веса, воды и активности.
+A mobile Android app (built with Flutter) for nutrition tracking modeled on
+FatSecret, with a focus on the Russian market. Key capabilities: scanning
+barcodes and "Chestny Znak (Честный знак)" codes to recognize products, searching
+a product database, a food diary with calorie and macro (protein/fat/carbs)
+counting, calculation of a personal target, and tracking of weight, water and
+activity.
 
-Приложение работает офлайн-first: всё, кроме обращения к внешней базе продуктов
-по штрихкоду, доступно без сети. Данные хранятся локально на устройстве, но схема
-данных спроектирована так, чтобы в будущем без переделки добавить облачную
-синхронизацию.
+The app is offline-first: everything except lookups against the external product
+database by barcode works without a network. Data is stored locally on the
+device, but the data schema is designed so that cloud sync can be added later
+without rework.
 
-## 2. Технологический стек
+## 2. Technology Stack
 
-- **Платформа:** Android (Flutter / Dart). При желании в будущем — сборка под iOS.
-- **Управление состоянием:** Riverpod.
-- **Локальная БД:** Drift (SQLite с типобезопасными запросами и миграциями).
-- **Сканирование:** `mobile_scanner` (на базе ML Kit) — поддерживает форматы
-  EAN-13/UPC-A (обычные штрихкоды) и Data Matrix (Честный знак) одной камерой.
-- **Навигация:** `go_router`.
-- **Сеть:** HTTP-клиент (`dio` или `http`) для Open Food Facts.
+- **Platform:** Android (Flutter / Dart). An iOS build may be added in the future.
+- **State management:** Riverpod.
+- **Local DB:** Drift (SQLite with type-safe queries and migrations).
+- **Scanning:** `mobile_scanner` (built on ML Kit) — supports EAN-13/UPC-A
+  (regular barcodes) and Data Matrix (Chestny Znak) with a single camera.
+- **Navigation:** `go_router`.
+- **Networking:** HTTP client (`dio` or `http`) for Open Food Facts.
 
-## 3. Объём MVP
+## 3. MVP Scope
 
-### Входит в v1
+### Included in v1
 
-Обязательный костяк:
-- Профиль и расчёт цели по калориям и БЖУ.
-- Поиск продукта в локальном RU-справочнике.
-- Сканер штрихкода и Честного знака → продукт из локальной БД / Open Food Facts.
-- Дневник питания: приёмы пищи (завтрак/обед/ужин/перекус), добавление порций.
-- Итог дня: съедено калорий и БЖУ против цели, прогресс-кольца.
-- Добавление своего продукта вручную (если не нашёлся).
+Required core:
+- Profile and calorie/macro target calculation.
+- Product search in the local RU reference database.
+- Barcode and Chestny Znak scanner → product from the local DB / Open Food Facts.
+- Food diary: meals (breakfast/lunch/dinner/snack), adding servings.
+- Daily summary: calories and macros eaten vs. target, progress rings.
+- Adding a custom product manually (if none is found).
 
-Расширения (подтверждены для v1):
-- Трекинг веса + график динамики.
-- Свои блюда/рецепты (комбинация ингредиентов с авторасчётом КБЖУ).
-- Трекинг воды.
-- Трекинг активности/тренировок (сожжённые калории).
+Extensions (confirmed for v1):
+- Weight tracking + trend chart.
+- Custom dishes/recipes (a combination of ingredients with automatic nutrition calculation).
+- Water tracking.
+- Activity/workout tracking (calories burned).
 
-### Сознательно НЕ входит в v1 (YAGNI)
+### Deliberately NOT in v1 (YAGNI)
 
-Облачная синхронизация и аккаунты (только задел в схеме данных), социальные
-функции, готовый каталог рецептов, импорт из других трекеров, виджеты рабочего
-стола, сборка под iOS. Всё это — отдельными итерациями после рабочего MVP.
+Cloud sync and accounts (only groundwork in the data schema), social features, a
+ready-made recipe catalog, import from other trackers, home screen widgets, an
+iOS build. All of this comes as separate iterations after a working MVP.
 
-## 4. Архитектура
+## 4. Architecture
 
-Feature-first + чистая архитектура. Каждая фича изолирована и состоит из трёх
-слоёв: `data` (репозитории, источники данных), `domain` (модели и бизнес-логика),
-`presentation` (экраны и Riverpod-провайдеры). Модули независимы, тестируются по
-отдельности, общаются через явные интерфейсы.
+Feature-first + clean architecture. Each feature is isolated and consists of
+three layers: `data` (repositories, data sources), `domain` (models and business
+logic), `presentation` (screens and Riverpod providers). Modules are independent,
+testable in isolation, and communicate through explicit interfaces.
 
-Структура каталогов:
+Directory structure:
 
 ```
 lib/
   main.dart
-  app/            # router (go_router), тема, корневой виджет
+  app/            # router (go_router), theme, root widget
   core/
-    database/     # Drift: таблицы + DAO + миграции
-    datasources/  # openfoodfacts_api, gtin_parser (Честный знак)
-    sync/          # заглушки/интерфейсы под будущую синхронизацию
+    database/     # Drift: tables + DAOs + migrations
+    datasources/  # openfoodfacts_api, gtin_parser (Chestny Znak)
+    sync/          # stubs/interfaces for future sync
     utils/ errors/
   features/
-    profile/       # профиль, расчёт цели
-    dashboard/     # итог дня: кольца КБЖУ, остаток калорий
-    diary/         # дневник, приёмы пищи
-    foods/         # поиск, карточка продукта, форма своего продукта
-    scanner/       # камера, штрихкод + Честный знак
-    dishes/        # свои блюда/рецепты
-    weight/        # вес + график
-    water/         # вода
-    activity/      # активность/тренировки
-  shared/          # переиспользуемые виджеты, UI-kit
-assets/data/ru_foods_seed.*   # зашитый RU-справочник продуктов
+    profile/       # profile, target calculation
+    dashboard/     # daily summary: macro rings, remaining calories
+    diary/         # diary, meals
+    foods/         # search, product card, custom product form
+    scanner/       # camera, barcode + Chestny Znak
+    dishes/        # custom dishes/recipes
+    weight/        # weight + chart
+    water/         # water
+    activity/      # activity/workouts
+  shared/          # reusable widgets, UI kit
+assets/data/ru_foods_seed.*   # bundled RU product reference
 test/
 ```
 
-## 5. Модель данных (таблицы Drift)
+## 5. Data Model (Drift Tables)
 
-Каждая таблица с пользовательскими данными получает поля `id` (UUID),
-`updated_at`, `is_dirty`, `is_deleted` — это задел под будущую синхронизацию
-(см. раздел 13).
+Every table with user data gets the fields `id` (UUID), `updated_at`, `is_dirty`,
+`is_deleted` — this is groundwork for future sync (see section 13).
 
-- **`food_items`** — каталог продуктов (КБЖУ на 100 г):
+- **`food_items`** — product catalog (nutrition per 100 g):
   `id, source (local | off | user), gtin (nullable), name, brand (nullable),
   kcal_100, protein_100, fat_100, carbs_100, default_serving_g`.
-  Сюда же кэшируются найденные в Open Food Facts товары (`source = off`) и
-  попадают созданные пользователем (`source = user`).
-- **`food_portions`** — именованные порции продукта:
-  `id, food_id, label («1 шт», «стакан»), grams`.
-- **`dishes`** — свои блюда/рецепты: `id, name, total_grams (или порций)`.
-- **`dish_ingredients`** — состав блюда: `id, dish_id, food_id, grams`.
-  КБЖУ блюда вычисляется из ингредиентов.
-- **`diary_entries`** — записи дневника:
+  Products found in Open Food Facts (`source = off`) are cached here, as are
+  user-created ones (`source = user`).
+- **`food_portions`** — named servings of a product:
+  `id, food_id, label ("1 pc", "glass"), grams`.
+- **`dishes`** — custom dishes/recipes: `id, name, total_grams (or servings)`.
+- **`dish_ingredients`** — dish composition: `id, dish_id, food_id, grams`.
+  A dish's nutrition is computed from its ingredients.
+- **`diary_entries`** — diary records:
   `id, date, meal_type (breakfast | lunch | dinner | snack),
   food_id (nullable), dish_id (nullable), grams,
   snapshot_kcal, snapshot_protein, snapshot_fat, snapshot_carbs`.
-  Снимок КБЖУ фиксируется на момент записи, чтобы правки продукта не меняли
-  прошлые записи дневника.
+  The nutrition snapshot is fixed at the time of the entry so that edits to a
+  product do not change past diary entries.
 - **`weight_entries`** — `id, date, weight_kg`.
 - **`water_entries`** — `id, date, amount_ml`.
 - **`activity_entries`** — `id, date, name, kcal_burned, duration_min`.
-- **`user_profile`** — одна строка:
-  `id, sex, age (или birth_year), height_cm, weight_kg, activity_level,
+- **`user_profile`** — a single row:
+  `id, sex, age (or birth_year), height_cm, weight_kg, activity_level,
   goal (lose | maintain | gain), target_weight_kg,
   calorie_goal, protein_goal, fat_goal, carbs_goal`.
 
-## 6. Источники данных и поиск
+## 6. Data Sources and Search
 
-Репозиторий продуктов работает каскадом:
+The product repository works as a cascade:
 
-1. **Поиск по названию** — только по локальной БД (`food_items`): быстро и
-   офлайн. Включает зашитый RU-справочник + кэш OFF + пользовательские продукты.
-2. **Поиск по GTIN (штрихкод/Честный знак):** сначала локальная БД → если не
-   найдено, запрос в **Open Food Facts** по штрихкоду → при успехе результат
-   кэшируется в `food_items` (`source = off`) и больше не требует сети.
-3. **Не найдено нигде** → форма «свой продукт» с предзаполненным GTIN.
+1. **Search by name** — local DB only (`food_items`): fast and offline. Includes
+   the bundled RU reference + the OFF cache + user-created products.
+2. **Search by GTIN (barcode/Chestny Znak):** local DB first → if not found, a
+   barcode request to **Open Food Facts** → on success the result is cached in
+   `food_items` (`source = off`) and no longer requires the network.
+3. **Not found anywhere** → the "custom product" form with the GTIN pre-filled.
 
-Зашитый RU-справочник базовых продуктов (например, «гречка», «куриная грудка»,
-«яблоко») поставляется как ассет (`assets/data/ru_foods_seed.*`) и загружается в
-Drift при первом запуске. Нужен датасет с понятной лицензией (открытые наборы на
-базе таблиц химического состава Скурихина); конкретный источник и его лицензия
-проверяются на этапе плана (см. раздел 14).
+The bundled RU reference of basic products (for example, "buckwheat", "chicken
+breast", "apple") ships as an asset (`assets/data/ru_foods_seed.*`) and is loaded
+into Drift on first launch. A dataset with a clear license is needed (open
+datasets based on Skurikhin's chemical composition tables); the specific source
+and its license are verified at the planning stage (see section 14).
 
-## 7. Сканирование: штрихкод + Честный знак
+## 7. Scanning: Barcode + Chestny Znak
 
-Одна камера (`mobile_scanner`), форматы EAN-13/UPC-A и Data Matrix.
+One camera (`mobile_scanner`), EAN-13/UPC-A and Data Matrix formats.
 
-Поток:
-1. Экран сканера непрерывно ловит коды.
-2. Определение типа кода:
-   - Обычный штрихкод (EAN-13/UPC-A) → значение и есть GTIN.
-   - Честный знак (Data Matrix) → строка GS1 с разделителями (FNC1 / ASCII 29).
-     Парсер `gtin_parser` извлекает идентификатор приложения `01` (GTIN-14,
-     фиксированная длина 14 цифр) и нормализует его (отбрасывает ведущий ноль до
-     EAN-13 при необходимости). Остальные поля кода ЧЗ (серийный номер `21`,
-     криптохвост) для задач питания игнорируются.
-3. Каскад поиска по GTIN (см. раздел 6).
-4. Если не найдено → форма «свой продукт» с подставленным GTIN.
-5. Карточка продукта → выбор порции/граммовки → добавление в выбранный приём
-   пищи дневника.
+Flow:
+1. The scanner screen continuously picks up codes.
+2. Code type detection:
+   - Regular barcode (EAN-13/UPC-A) → the value is the GTIN.
+   - Chestny Znak (Data Matrix) → a GS1 string with separators (FNC1 / ASCII 29).
+     The `gtin_parser` parser extracts application identifier `01` (GTIN-14,
+     fixed length of 14 digits) and normalizes it (drops the leading zero down
+     to EAN-13 when needed). The other fields of a CZ code (serial number `21`,
+     crypto tail) are ignored for nutrition purposes.
+3. GTIN lookup cascade (see section 6).
+4. If not found → the "custom product" form with the GTIN filled in.
+5. Product card → choose serving/weight → add to the selected diary meal.
 
-## 8. Расчёт цели и агрегация дня
+## 8. Target Calculation and Daily Aggregation
 
-**Цель по калориям (профиль):** BMR по формуле Миффлина–Сан Жеора:
-- мужчины: `10·вес(кг) + 6.25·рост(см) − 5·возраст + 5`
-- женщины: `10·вес(кг) + 6.25·рост(см) − 5·возраст − 161`
+**Calorie target (profile):** BMR by the Mifflin–St Jeor formula:
+- men: `10·weight(kg) + 6.25·height(cm) − 5·age + 5`
+- women: `10·weight(kg) + 6.25·height(cm) − 5·age − 161`
 
-Далее `TDEE = BMR · коэффициент активности` (1.2 сидячий … 1.9 очень высокий).
-Под цель: дефицит ~15–20% (похудение), TDEE (поддержание), профицит (набор).
-БЖУ-цели по умолчанию: белок ~1.6 г/кг, жиры 25–30% калорий, остальное —
-углеводы; значения можно править вручную.
+Then `TDEE = BMR · activity factor` (1.2 sedentary … 1.9 very high). By goal:
+a deficit of ~15–20% (weight loss), TDEE (maintenance), a surplus (gain).
+Default macro targets: protein ~1.6 g/kg, fat 25–30% of calories, the remainder
+as carbs; values can be edited manually.
 
-**Итог дня (dashboard):** прогресс-кольца — съедено vs цель по калориям и каждому
-макросу. Сожжённые в активности калории по выбору добавляются к дневному лимиту
-(поведение управляется настройкой).
+**Daily summary (dashboard):** progress rings — eaten vs. target for calories and
+each macro. Calories burned through activity are optionally added to the daily
+limit (behavior controlled by a setting).
 
-## 9. Экраны и пользовательские потоки
+## 9. Screens and User Flows
 
-- **Онбординг / профиль:** ввод пола, возраста, роста, веса, активности и цели →
-  расчёт целей.
-- **Dashboard (главный):** дата, кольца КБЖУ, остаток калорий, быстрый доступ к
-  приёмам пищи, воде, весу.
-- **Дневник:** список приёмов пищи за день, добавление/удаление/правка порций.
-- **Поиск/добавление продукта:** строка поиска, результаты, карточка продукта,
-  кнопка сканера, форма своего продукта.
-- **Сканер:** камера, распознавание, переход к карточке/форме.
-- **Блюда/рецепты:** создание блюда из ингредиентов, добавление блюда в дневник.
-- **Вес:** запись веса, график динамики.
-- **Вода:** счётчик за день с целью.
-- **Активность:** запись тренировок и сожжённых калорий.
+- **Onboarding / profile:** enter sex, age, height, weight, activity and goal →
+  targets are calculated.
+- **Dashboard (main):** date, macro rings, remaining calories, quick access to
+  meals, water, weight.
+- **Diary:** list of the day's meals, adding/deleting/editing servings.
+- **Product search/add:** search bar, results, product card, scanner button,
+  custom product form.
+- **Scanner:** camera, recognition, transition to the card/form.
+- **Dishes/recipes:** creating a dish from ingredients, adding a dish to the diary.
+- **Weight:** weight entry, trend chart.
+- **Water:** daily counter with a target.
+- **Activity:** logging workouts and calories burned.
 
-## 10. Обработка ошибок и офлайн
+## 10. Error Handling and Offline
 
-Офлайн-first: всё, кроме запросов к Open Food Facts, работает без сети.
-- Нет сети при сканировании → понятное сообщение + предложение добавить продукт
-  вручную (локально).
-- Камера без разрешения → экран-объяснение с кнопкой перехода в настройки.
-- Код не распознан / некорректный GTIN → мягкая ошибка + ручной ввод штрихкода
-  как запасной путь.
-- Запросы к OFF — с таймаутом, без падений UI, с понятным состоянием загрузки.
+Offline-first: everything except requests to Open Food Facts works without a network.
+- No network while scanning → a clear message + an offer to add the product
+  manually (locally).
+- Camera without permission → an explanation screen with a button to open settings.
+- Code not recognized / invalid GTIN → a soft error + manual barcode entry as a
+  fallback.
+- OFF requests — with a timeout, without UI crashes, with a clear loading state.
 
-## 11. Тестирование
+## 11. Testing
 
-Разработка по TDD там, где это оправдано. Приоритет покрытия:
-- **Юнит-тесты чистой логики:** калькулятор цели (BMR/TDEE/макросы), парсер
-  GTIN/Честного знака, агрегация дня. Это сердце логики — покрываем в первую
-  очередь.
-- **Тесты репозиториев:** на in-memory Drift.
-- **Виджет-тесты** ключевых экранов (dashboard, дневник, поиск).
+TDD where justified. Coverage priorities:
+- **Unit tests of pure logic:** target calculator (BMR/TDEE/macros), GTIN/Chestny
+  Znak parser, daily aggregation. This is the heart of the logic — covered first.
+- **Repository tests:** on in-memory Drift.
+- **Widget tests** of key screens (dashboard, diary, search).
 
-## 12. Сборка и тулинг (Windows), риски
+## 12. Build and Tooling (Windows), Risks
 
-Для сборки и запуска APK на машине нужны: Flutter SDK, Android SDK +
-платформенные инструменты (Android Studio или command-line tools), JDK, и
-устройство/эмулятор.
+Building and running the APK on the machine requires: Flutter SDK, Android SDK +
+platform tools (Android Studio or command-line tools), JDK, and a device/emulator.
 
-**Риск/зависимость:** сеть в среде агента ограничена белым списком доменов
-(pub.dev и репозитории Android-зависимостей в него не входят), поэтому
-`flutter pub get` и загрузка Android-зависимостей могут не работать из песочницы.
-Реальная сборка выполняется на машине пользователя. Код и конфиги готовятся
-агентом; шаги установки тулинга и проверки сборки распишутся в плане реализации.
-Это зависимость, а не блокер дизайна.
+**Risk/dependency:** network access in the agent environment is limited to an
+allowlist of domains (pub.dev and Android dependency repositories are not on it),
+so `flutter pub get` and Android dependency downloads may not work from the
+sandbox. The actual build is done on the user's machine. The agent prepares the
+code and configs; the tooling installation and build verification steps are
+spelled out in the implementation plan. This is a dependency, not a design
+blocker.
 
-## 13. Задел под синхронизацию
+## 13. Groundwork for Sync
 
-Все пользовательские таблицы содержат `id` (UUID), `updated_at`, `is_dirty`,
-`is_deleted`. Логика записи помечает изменённые строки `is_dirty = true`. В
-`core/sync/` закладываются интерфейсы (например, `SyncService`), пока без
-реализации. Это позволяет позже добавить облако (Supabase/Firebase) и
-двунаправленную синхронизацию last-write-wins без миграции существующих данных.
+All user tables contain `id` (UUID), `updated_at`, `is_dirty`, `is_deleted`. The
+write logic marks changed rows with `is_dirty = true`. Interfaces (for example,
+`SyncService`) are placed in `core/sync/`, without an implementation for now.
+This allows adding a cloud (Supabase/Firebase) and two-way last-write-wins sync
+later without migrating existing data.
 
-## 14. Открытые вопросы / проверить на этапе плана
+## 14. Open Questions / To Check at the Planning Stage
 
-- Конкретный источник и лицензия RU-датасета базовых продуктов (на базе
-  Скурихина / открытые наборы). Нельзя использовать защищённые данные
-  «Калоризатора»/health-diet напрямую.
-- Точный формат и edge-cases строки Data Matrix «Честного знака» (разделители
-  FNC1, наличие ведущего нуля, нестандартные группы товаров) — закрепить тестами
-  на реальных примерах кодов.
-- Условия использования Open Food Facts API (атрибуция, лимиты).
-- (Позже, вне MVP) возможность подключения Национального каталога / FatSecret API.
+- The specific source and license of the RU dataset of basic products (based on
+  Skurikhin / open datasets). Protected data from "Kalorizator"/health-diet must
+  not be used directly.
+- The exact format and edge cases of the Chestny Znak Data Matrix string (FNC1
+  separators, presence of a leading zero, non-standard product groups) — pin
+  down with tests on real code samples.
+- Open Food Facts API terms of use (attribution, limits).
+- (Later, outside the MVP) the possibility of connecting the National Catalog /
+  FatSecret API.
